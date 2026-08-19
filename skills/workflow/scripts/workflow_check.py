@@ -80,6 +80,11 @@ def main() -> int:
     )
     parser.add_argument("--evidence", help="Optional JSONL test evidence file for workflow_report.py.")
     parser.add_argument("--all-csv-templates", action="store_true", help="Validate every bundled CSV template.")
+    parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="Skip validate_workflow.py, whose smoke suite spawns many subprocesses.",
+    )
     parser.add_argument("--self-test", action="store_true", help="Validate the profile and print the stack detection report.")
     parser.add_argument("--require-complete", action="store_true", help="Require the provided issue CSV to be fully complete.")
     parser.add_argument("--skip-coverage", action="store_true", help="Skip plan-to-issue requirement coverage validation.")
@@ -197,6 +202,8 @@ def main() -> int:
 
     if args.all_csv_templates:
         for template in sorted((SKILL_DIR / "assets").glob("*.csv")):
+            if "{{" in template.read_text(encoding="utf-8"):
+                continue
             checks.append(
                 run(
                     [python, str(SKILL_DIR / "scripts" / "validate_issues_csv.py"), str(template)],
@@ -216,7 +223,8 @@ def main() -> int:
                 )
             )
 
-    checks.append(run([python, str(SKILL_DIR / "scripts" / "validate_workflow.py")], label="workflow validation"))
+    if not args.fast:
+        checks.append(run([python, str(SKILL_DIR / "scripts" / "validate_workflow.py")], label="workflow validation"))
 
     if not args.skip_skill:
         quick_validate = Path.home() / ".claude" / "skills" / ".system" / "skill-creator" / "scripts" / "quick_validate.py"

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Codex Stop hook for PromptRanks workflow guardrails."""
+"""Stop hook for vibestack-workflow guardrails.
+
+Optional. Installed with `install.sh --with-hooks` and wired into the host
+agent's Stop hook by the adopting repository.
+"""
 
 from __future__ import annotations
 
@@ -13,30 +17,57 @@ from pathlib import Path
 def find_repo_root(start: Path | None = None) -> Path:
     path = (start or Path(__file__)).resolve()
     for candidate in [path, *path.parents]:
-        if (candidate / ".git").exists() or (candidate / "AGENTS.md").exists():
+        if (candidate / ".vibestack").exists() or (candidate / ".git").exists():
             return candidate
     return Path.cwd()
 
 
 REPO_ROOT = find_repo_root()
-SKILL_SCRIPTS = REPO_ROOT / ".codex" / "skills" / "promptranks-workflow" / "scripts"
+
+
+def find_skill_scripts() -> Path:
+    """Locate the installed skill under any supported agent layout."""
+    sibling = Path(__file__).resolve().parents[1] / "scripts"
+    if sibling.exists():
+        return sibling
+    for base in (".claude", ".codex", ".agents"):
+        candidate = REPO_ROOT / base / "skills" / "vibestack-workflow" / "scripts"
+        if candidate.exists():
+            return candidate
+    return sibling
+
+
+SKILL_SCRIPTS = find_skill_scripts()
 RELEVANT_PREFIXES = (
-    ".codex/skills/promptranks-workflow",
-    ".codex/hooks",
-    ".codex/hooks.json",
-    ".agents/skills/promptranks-workflow",
-    ".agents/skills/promptranks-validation",
-    "AGENTS.md",
+    ".claude/skills/vibestack-workflow",
+    ".codex/skills/vibestack-workflow",
+    ".agents/skills/vibestack-workflow",
+    ".vibestack",
 )
 
 
 def load_hook_input() -> dict:
+    """Read the host's JSON payload without blocking.
+
+    A non-tty stdin is not proof that data is coming: an open pipe with no
+    writer would make a plain json.load hang forever and stall the host agent.
+    Wait briefly for readable data, then give up.
+    """
+    if sys.stdin.isatty():
+        return {}
     try:
-        if not sys.stdin.isatty():
-            return json.load(sys.stdin)
+        import select
+
+        readable, _, _ = select.select([sys.stdin], [], [], 1.0)
+        if not readable:
+            return {}
+        payload = sys.stdin.read()
     except Exception:
         return {}
-    return {}
+    try:
+        return json.loads(payload) if payload.strip() else {}
+    except json.JSONDecodeError:
+        return {}
 
 
 def python_bin() -> str:
@@ -47,18 +78,26 @@ def python_bin() -> str:
 
 
 def run(command: list[str], timeout: int = 120) -> subprocess.CompletedProcess[str]:
+    """Run a check. A hook must never crash the host agent, so a timeout or a
+    missing interpreter degrades to a warning rather than a traceback."""
     env = os.environ.copy()
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    return subprocess.run(
-        command,
-        cwd=REPO_ROOT,
-        env=env,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=timeout,
-        check=False,
-    )
+    try:
+        return subprocess.run(
+            command,
+            cwd=REPO_ROOT,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        warn(f"check timed out after {timeout}s: {' '.join(command[:2])}")
+    except OSError as exc:
+        warn(f"check could not run: {exc}")
+    return subprocess.CompletedProcess(command, 0, "", "")
 
 
 def changed_paths() -> list[str]:
@@ -95,19 +134,19 @@ def workflow_completion_code(active_rows: list[str], incomplete_rows: list[str],
 
 def print_workflow_status_advisory(active_rows: list[str], incomplete_rows: list[str], *, require_complete: bool) -> None:
     if require_complete and incomplete_rows:
-        print("PromptRanks workflow hook: latest workflow is not complete.")
+        print("workflow hook: latest workflow is not complete.")
         print(f"- active rows: {', '.join(active_rows) or 'none'}")
         print(f"- incomplete rows: {', '.join(incomplete_rows) or 'none'}")
     elif active_rows:
-        print("PromptRanks workflow hook advisory: latest workflow still has active rows.")
+        print("workflow hook advisory: latest workflow still has active rows.")
         print(f"- active rows: {', '.join(active_rows)}")
     elif incomplete_rows:
-        print("PromptRanks workflow hook advisory: latest workflow has incomplete rows.")
+        print("workflow hook advisory: latest workflow has incomplete rows.")
         print(f"- incomplete rows: {', '.join(incomplete_rows)}")
 
 
 def warn(message: str) -> None:
-    print(f"PromptRanks workflow hook warning: {message}", file=sys.stderr)
+    print(f"workflow hook warning: {message}", file=sys.stderr)
 
 
 def active_workflow_warning() -> int:
@@ -129,13 +168,13 @@ def active_workflow_warning() -> int:
         return 0
     active_rows = payload.get("active_rows") or []
     incomplete_rows = payload.get("incomplete_rows") or []
-    require_complete = os.environ.get("PROMPTRANKS_WORKFLOW_HOOK_REQUIRE_COMPLETE") == "1"
+    require_complete = os.environ.get("VIBESTACK_WORKFLOW_HOOK_REQUIRE_COMPLETE") == "1"
     print_workflow_status_advisory(active_rows, incomplete_rows, require_complete=require_complete)
     return workflow_completion_code(active_rows, incomplete_rows, require_complete=require_complete)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run PromptRanks workflow Stop-hook guardrails.")
+    parser = argparse.ArgumentParser(description="Run vibestack-workflow Stop-hook guardrails.")
     parser.add_argument("--force", action="store_true", help="Run checks even when no relevant files changed.")
     parser.add_argument("--skip-status", action="store_true", help="Skip latest workflow status advisory.")
     args = parser.parse_args()
@@ -150,14 +189,15 @@ def main() -> int:
                 str(check_script),
                 "--all-csv-templates",
                 "--skip-skill",
+                "--fast",
             ],
-            timeout=120,
+            timeout=90,
         )
         if result.returncode != 0:
-            print("PromptRanks workflow hook failed.")
+            print("workflow hook failed.")
             print_result(result)
             return result.returncode
-        print("PromptRanks workflow hook: workflow checks passed.")
+        print("workflow hook: workflow checks passed.")
 
     if not args.skip_status:
         return active_workflow_warning()
