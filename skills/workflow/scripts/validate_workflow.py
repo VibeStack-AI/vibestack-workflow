@@ -31,7 +31,6 @@ SCRIPTS_DIR = SKILL_DIR / "scripts"
 PACKAGE_ROOT = SKILL_DIR.parents[1]
 REPO_ROOT = PACKAGE_ROOT
 TEST_MAP_PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+/[^`]+)`")
-SCRIPT_NAME_RE = re.compile(r"\b([a-z0-9_]+\.py)\b")
 GUIDE_SCRIPT_PATH_RE = re.compile(r"scripts/([a-z0-9_]+\.py)")
 GUIDE_BARE_SCRIPT_RE = re.compile(r"`([a-z0-9_]+\.py)`")
 NUMBERED_STEP_RE = re.compile(r"^\d+\.\s+(?P<text>.+)$", re.MULTILINE)
@@ -143,7 +142,6 @@ def validate_skill_files(errors: list[str]) -> None:
         SKILL_DIR / "SKILL.md",
         PACKAGE_ROOT / "CHANGELOG.md",
         PACKAGE_ROOT / "dist" / "codex" / "agents" / "openai.yaml",
-        SKILL_DIR / "assets" / "_template.md",
         SKILL_DIR / "assets" / "_template-fast.md",
         SKILL_DIR / "assets" / "_template-standard.md",
         SKILL_DIR / "assets" / "_template-prd-strict.md",
@@ -162,7 +160,6 @@ def validate_skill_files(errors: list[str]) -> None:
         SKILL_DIR / "references" / "plan-quality-example.md",
         SKILL_DIR / "references" / "plan-quality-example-issues.csv",
         SKILL_DIR / "references" / "model-adaptation.md",
-        SKILL_DIR / "hooks" / "workflow-stop-check.py",
         SKILL_DIR / "profiles" / "generic.yml",
         PACKAGE_ROOT / "LICENSE",
         PACKAGE_ROOT / "README.md",
@@ -216,21 +213,12 @@ def validate_script_inventory(errors: list[str]) -> None:
     documented_scripts = set(GUIDE_SCRIPT_PATH_RE.findall(command_guide))
     documented_scripts.update(GUIDE_BARE_SCRIPT_RE.findall(command_guide))
     for documented in sorted(documented_scripts):
-        if documented.endswith(".py") and documented not in script_names and documented != "workflow-stop-check.py":
+        if documented.endswith(".py") and documented not in script_names:
             errors.append(f"workflow-command-guide.md references a missing script: {documented}")
-
-
-def extract_numbered_steps(text: str, heading: str) -> list[str]:
-    pattern = re.compile(rf"^## {re.escape(heading)}\s*$(?P<body>.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
-    match = pattern.search(text)
-    if not match:
-        return []
-    return [step.group("text").strip() for step in NUMBERED_STEP_RE.finditer(match.group("body"))]
 
 
 def validate_plan_template_quality_gates(errors: list[str]) -> None:
     standard_template = (SKILL_DIR / "assets" / "_template-standard.md").read_text(encoding="utf-8")
-    compat_template = (SKILL_DIR / "assets" / "_template.md").read_text(encoding="utf-8")
     prd_strict_template = (SKILL_DIR / "assets" / "_template-prd-strict.md").read_text(encoding="utf-8")
     full_anchors = [
         *COMMON_REQUIRED_HEADINGS,
@@ -243,7 +231,6 @@ def validate_plan_template_quality_gates(errors: list[str]) -> None:
     ]
     for template_name, template_text in (
         ("_template-standard.md", standard_template),
-        ("_template.md", compat_template),
         ("_template-prd-strict.md", prd_strict_template),
     ):
         for anchor in dict.fromkeys(full_anchors):
@@ -251,8 +238,6 @@ def validate_plan_template_quality_gates(errors: list[str]) -> None:
                 errors.append(f"{template_name} is missing quality-gate anchor: {anchor}")
     if "- Template tier: `standard`" not in standard_template:
         errors.append("_template-standard.md must declare the standard template tier")
-    if "- Template tier: `standard`" not in compat_template:
-        errors.append("_template.md must remain the standard compatibility template")
     if "- Template tier: `prd-strict`" not in prd_strict_template:
         errors.append("_template-prd-strict.md must declare the prd-strict template tier")
 
@@ -313,17 +298,9 @@ def validate_workflow_prompts(errors: list[str]) -> None:
             errors.append(f"{path} must avoid strongly verify prompt bias")
 
 
-def validate_hook_command(errors: list[str]) -> None:
-    hook = SKILL_DIR / "hooks" / "workflow-stop-check.py"
-    text = hook.read_text(encoding="utf-8")
-    if "/Users/" in text or "/home/" in text:
-        errors.append("hooks/workflow-stop-check.py must not hard-code an absolute local path")
-
-
 def validate_script_help(errors: list[str]) -> None:
     """Batch every script's --help through one child process."""
     paths = [str(path) for path in workflow_scripts() if path.name not in NON_CLI_SCRIPTS]
-    paths.append(str(SKILL_DIR / "hooks" / "workflow-stop-check.py"))
     payload = json.dumps({"scripts_dir": str(SCRIPTS_DIR), "paths": paths})
     result = run([sys.executable, "-c", HELP_RUNNER_CODE, payload], check_output=True)
     if result.returncode != 0:
@@ -392,14 +369,6 @@ def validate_commands(errors: list[str]) -> None:
             "--issues",
             str(SKILL_DIR / "references" / "plan-quality-example-issues.csv"),
             "--json",
-        ],
-        [
-            sys.executable,
-            str(SCRIPTS_DIR / "migrate_workflow_files.py"),
-            "--plan",
-            str(SKILL_DIR / "references" / "plan-quality-example.md"),
-            "--issues",
-            str(SKILL_DIR / "references" / "plan-quality-example-issues.csv"),
         ],
         [sys.executable, "-m", "pytest", str(PACKAGE_ROOT / "tests"), "-q"],
         [sys.executable, str(SCRIPTS_DIR / "validate_profile.py")],
@@ -726,7 +695,6 @@ def main() -> int:
     validate_csv_traceability_templates(errors)
     validate_figma_mcp_rule(errors)
     validate_workflow_prompts(errors)
-    validate_hook_command(errors)
     validate_script_help(errors)
     validate_commands(errors)
     validate_test_map_paths(errors)

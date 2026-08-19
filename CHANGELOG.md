@@ -46,8 +46,6 @@ Changed:
   `VIBESTACK_WORKFLOW_*`.
 - The Python interpreter resolves through the profile with a
   `.venv` → `python3` → `python` fallback chain.
-- The Stop hook is opt-in via `install.sh --with-hooks` and is never wired into
-  a host's settings automatically.
 
 Removed:
 

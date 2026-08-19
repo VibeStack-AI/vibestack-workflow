@@ -70,16 +70,6 @@ After a worker returns, run `validate_worker_scope.py` for that row with either 
 
 Use `--full-persona` only when the worker needs the full planning and review lens from the persona pack. Full mode is useful for independent plan review, broad code review, or ambiguous rows, but it increases prompt size and can dilute the row boundary.
 
-## Hook Guardrails
-
-The package ships an optional Stop hook at `hooks/workflow-stop-check.py`. It
-is installed only with `install.sh --with-hooks` and must be wired into the
-host agent's hook configuration by the adopting repository.
-
-- The hook runs workflow checks when workflow or hook files changed.
-- The hook reports active local workflows from the newest issue CSV.
-- Set `VIBESTACK_WORKFLOW_HOOK_REQUIRE_COMPLETE=1` only when active local workflows should fail the Stop hook if incomplete.
-- Hooks are a safety net, not a replacement for running explicit validation commands from the plan.
 
 ## Local Workflow Audit
 

@@ -5,17 +5,15 @@ set -euo pipefail
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET=""
 AGENTS="claude"
-WITH_HOOKS=0
 FORCE=0
 
 usage() {
   cat <<'EOF'
 Usage: install.sh --target <repo> [--agents claude|codex|agents|all]
-                  [--with-hooks] [--force]
+                  [--force]
 
   --target      Repository to install into. Required.
   --agents      Which agent layouts to populate. Default: claude
-  --with-hooks  Also copy the optional Stop hook. You wire it up yourself.
   --force       Overwrite an existing installation.
 
 Installs:
@@ -30,7 +28,6 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --target) TARGET="${2:-}"; shift 2 ;;
     --agents) AGENTS="${2:-}"; shift 2 ;;
-    --with-hooks) WITH_HOOKS=1; shift ;;
     --force) FORCE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "error: unknown argument: $1" >&2; usage; exit 2 ;;
@@ -75,12 +72,6 @@ done
 
 mkdir -p "$TARGET/.vibestack"
 
-if [ "$WITH_HOOKS" -eq 1 ]; then
-  cp "$SOURCE_DIR/skills/workflow/hooks/workflow-stop-check.py" "$TARGET/.vibestack/"
-  echo "installed: .vibestack/workflow-stop-check.py"
-  echo "  wire it into your host agent's Stop hook yourself; this script does not"
-  echo "  edit your settings files."
-fi
 
 if [ -f "$TARGET/.gitignore" ]; then
   for entry in "plan/" "issues/"; do

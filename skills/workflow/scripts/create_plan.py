@@ -24,7 +24,6 @@ from plan_utils import (
 ALLOWED_COMPLEXITY = {"simple", "medium", "complex"}
 TEMPLATE_FILES_BY_TIER = {
     "fast": "_template-fast.md",
-    "full": "_template.md",
     "standard": "_template-standard.md",
     "prd-strict": "_template-prd-strict.md",
 }
@@ -87,9 +86,9 @@ def main() -> int:
     parser.add_argument(
         "--template-tier",
         dest="template_tier",
-        default="full",
+        default="standard",
         choices=sorted(TEMPLATE_FILES_BY_TIER),
-        help="Template tier used with --template: fast, standard, prd-strict, or full compatibility mode.",
+        help="Template tier used with --template. Defaults to standard.",
     )
     parser.add_argument(
         "--overwrite",

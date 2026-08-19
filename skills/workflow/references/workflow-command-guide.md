@@ -261,14 +261,6 @@ Preview old local workflow files before archiving:
 
 Add `--execute` only after reviewing the dry-run output.
 
-## Migration
-
-Upgrade local v1 plan/issue files to the current workflow schema (adds `workflow_schema` frontmatter and `Contract domains` Notes defaults):
-
-```bash
-"scripts/migrate_workflow_files.py"
-"scripts/migrate_workflow_files.py" --execute
-```
 
 ## Script Catalog
 
@@ -283,7 +275,6 @@ Every CLI script in this skill. Run any of them with `--help`.
 | `detect_stack.py` | Detect the project stack and draft a workflow profile |
 | `enrich_issues_csv.py` | Fill missing issue CSV Notes fields |
 | `list_plans.py` | List local plan summaries |
-| `migrate_workflow_files.py` | Upgrade older local plan and issue CSV files |
 | `plan_delegation.py` | Classify rows and propose safe delegation and parallel groups |
 | `plan_quality_lint.py` | Lint filled plans for concrete judgment and anchored evidence |
 | `read_plan_frontmatter.py` | Read plan metadata |
