@@ -1,0 +1,17 @@
+{
+  "name": "vibestack",
+  "description": "Explicit plan -> issue CSV -> verified execution workflow that adapts to any codebase through a detected project profile.",
+  "version": "1.0.0",
+  "author": {
+    "name": "VibeStack-AI"
+  },
+  "homepage": "https://github.com/VibeStack-AI/vibestack-workflow",
+  "repository": "https://github.com/VibeStack-AI/vibestack-workflow",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "planning",
+    "verification",
+    "delegation"
+  ]
+}

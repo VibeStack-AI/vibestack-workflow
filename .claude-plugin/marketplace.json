@@ -1,0 +1,26 @@
+{
+  "name": "vibestack",
+  "owner": {
+    "name": "VibeStack-AI",
+    "url": "https://github.com/VibeStack-AI"
+  },
+  "metadata": {
+    "description": "VibeStack-AI agent workflow tooling.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "vibestack",
+      "source": "./",
+      "description": "Explicit plan -> issue CSV -> verified execution workflow that adapts to any codebase through a detected project profile.",
+      "version": "1.0.0",
+      "license": "MIT",
+      "homepage": "https://github.com/VibeStack-AI/vibestack-workflow",
+      "keywords": [
+        "workflow",
+        "planning",
+        "verification"
+      ]
+    }
+  ]
+}

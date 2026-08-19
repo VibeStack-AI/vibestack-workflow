@@ -1,0 +1,17 @@
+# Local workflow state produced by the skill. Never commit these.
+plan/
+issues/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Scratch space used by verification runs
+tmp/
+.vibestack/cache/
+
+# OS / editor
+.DS_Store
+*.swp

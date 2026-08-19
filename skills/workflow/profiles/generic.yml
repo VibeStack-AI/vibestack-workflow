@@ -1,0 +1,61 @@
+schema: 1
+
+project:
+  name: "unknown"
+  python: "auto"
+  plan_dir: "plan"
+  issues_dir: "issues"
+  artifacts_dir: "tmp/agent-artifacts"
+
+scopes:
+  - id: code
+    description: "Application source changes"
+    paths: ["."]
+    verify:
+      focused: ""
+      broad: ""
+      build: ""
+    personas: ["stack-native", "validation-reviewer"]
+  - id: workflow-only
+    description: "Agent rules, skills, docs, repository process"
+    paths: ["."]
+    verify:
+      focused: "validate_workflow.py"
+    personas: ["workflow-maintainer", "validation-reviewer"]
+
+contracts:
+  domains: ["api", "auth", "data-model", "shared-service"]
+
+sensitive_paths:
+  - ".github/workflows"
+  - "auth"
+  - "permission"
+  - "secret"
+  - "credential"
+  - "migration"
+  - "migrations"
+  - "schema"
+
+delegation:
+  deep_key_prefixes: []
+  advisory_risk_tokens:
+    - "auth"
+    - "permission"
+    - "security"
+    - "secret"
+    - "production"
+    - "migration"
+    - "migrations"
+    - "schema"
+    - "shared"
+
+runtime:
+  rebuild_command: ""
+  reload_notes: ""
+  migration_tool: ""
+
+personas:
+  extra_packs: []
+
+language:
+  artifacts: "english"

@@ -1,0 +1,8 @@
+interface:
+  display_name: "VibeStack Workflow"
+  short_description: "Explicit planning with closure checks and scoped delegation"
+  brand_color: "#6D5FFA"
+  default_prompt: "Use $vibestack-workflow only when this task needs the full workflow. Select fast, standard, or prd-strict mode, read the project profile, analyze requirements with persona packs, build and validate the issue CSV, plan delegation safely, implement, and verify with recorded evidence."
+
+policy:
+  allow_implicit_invocation: false
